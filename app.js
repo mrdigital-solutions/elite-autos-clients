@@ -7,7 +7,11 @@ if (new URLSearchParams(location.search).has('test')) {
   localStorage.setItem('eas-mode-test', '1');
   history.replaceState(null, '', location.pathname);
 }
-const MODE_TEST = localStorage.getItem('eas-mode-test') === '1';
+// Phase d'essai : l'appli s'ouvre en mode test tant qu'on n'a pas cliqué sur « Quitter le mode test ».
+// Pour la mise en service avec les vrais clients, passer TEST_PAR_DEFAUT à false.
+const TEST_PAR_DEFAUT = true;
+const choixTest = localStorage.getItem('eas-mode-test');
+const MODE_TEST = choixTest === '1' || (choixTest === null && TEST_PAR_DEFAUT);
 const CLE = MODE_TEST ? 'eas-clients-test' : 'eas-clients-v1';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -523,10 +527,26 @@ function clientsTest() {
     ['CHEVALIER', 'Inès', 'prospect', 'Villeurbanne', '', '', null, null, 'Laissé son numéro au salon auto.', []],
     ['NGUYEN', 'Thomas', 'vendeur', 'Lyon 3e', 'Vend Toyota Yaris hybride 2021', 16500, 2, -3, '', [[-3, '📞 Appel passé']]],
     ['BENALI', 'Sarah', 'acheteur', 'Vaulx-en-Velin', 'Dacia Duster ou Sandero Stepway', 11000, null, -30, 'A acheté ailleurs ?', [[-30, '📞 Appel passé']]],
+    ['LEFEBVRE', 'Antoine', 'acheteur', 'Villeurbanne', 'Mercedes Classe A 180d, 2019 ou plus', 21000, 1, -2, 'Paiement comptant.', [[-2, '📞 Appel passé'], [-2, 'Lui envoyer la Classe A noire dès qu’elle arrive']]],
+    ['HAMIDI', 'Yasmine', 'vendeur', 'Saint-Fons', 'Vend Peugeot 208 GT 2021, 32 000 km', 16900, 0, -5, 'Voiture très propre, un seul propriétaire.', [[-5, 'Photos reçues'], [-5, 'Estimation à 15 500 €']]],
+    ['ROUX', 'Damien', 'prospect', 'Meyzieu', 'Utilitaire pour son entreprise (Trafic, Vivaro)', 18000, 7, -12, 'Artisan, veut une facture HT.', [[-12, 'Premier contact par téléphone']]],
+    ['FAURE', 'Camille', 'acheteur', 'Lyon 7e', 'Fiat 500 ou Toyota Aygo, petite conso', 6500, -1, -8, 'Étudiante, budget serré.', [[-8, '📞 Appel passé']]],
+    ['MERCIER', 'Laurent', 'vendeur', 'Écully', 'Vend Volvo XC60 D4 2018, 98 000 km', 22500, 4, -3, 'Veut racheter un véhicule chez nous en même temps.', [[-3, 'Passé au garage pour expertise']]],
+    ['DIALLO', 'Moussa', 'acheteur', 'Vénissieux', 'Renault Mégane 4 Estate, diesel', 13000, null, -6, 'A réservé la Mégane grise, attente financement.', [[-6, 'Acompte de 500 € versé']]],
+    ['GARNIER', 'Élodie', 'prospect', 'Tassin', 'Première voiture hybride', 19000, 14, -1, '', [[-1, 'A rempli le formulaire du site']]],
+    ['BOYER', 'Kevin', 'vendeur', 'Rillieux', 'Vend Seat Leon Cupra 2017, 85 000 km', 17500, -3, -10, 'Prix trop élevé pour nous, à renégocier.', [[-10, 'Offre à 15 000 € refusée']]],
+    ['CHAOUI', 'Mehdi', 'acheteur', 'Lyon 9e', 'Audi Q3 ou BMW X1, automatique', 24000, 2, -4, 'Vient avec sa femme pour l’essai.', [[-4, '📞 Appel passé'], [-4, 'Essai prévu jeudi 18 h']]],
+    ['PERRIN', 'Isabelle', 'prospect', 'Francheville', 'Rien de précis, veut être prévenue des arrivages', '', 21, -25, '', [[-25, 'Inscrite sur la liste des nouveautés']]],
+    ['TRAN', 'Kim', 'vendeur', 'Lyon 6e', 'Vend Mini Cooper S 2019, 41 000 km', 18900, null, -2, 'Vendu au garage, en préparation.', [[-7, 'Expertise'], [-2, 'Achat conclu à 16 800 €']]],
+    ['ROBIN', 'Sébastien', 'acheteur', 'Bron', 'Peugeot 5008 7 places', 23000, 0, -1, 'Famille nombreuse, besoin rapide.', [[-1, '📞 Appel passé'], [-1, 'Lui proposer le 5008 blanc']]],
+    ['ABDELLI', 'Rania', 'prospect', 'Givors', 'Citadine automatique', 10000, 6, -9, '', [[-9, 'Contact via Instagram']]],
+    ['COLIN', 'Pierre', 'vendeur', 'Saint-Genis-Laval', 'Vend Ford Kuga 2016, 140 000 km', 9900, 1, -6, 'Pneus à changer.', [[-6, '📞 Appel passé']]],
+    ['NAVARRO', 'Lucas', 'acheteur', 'Décines', 'Golf GTI ou Mégane RS', 26000, -6, -14, 'Passionné, très exigeant sur l’historique.', [[-14, 'Envoyé 3 annonces']]],
+    ['BLANC', 'Chloé', 'prospect', 'Lyon 2e', 'LOA ou crédit, SUV compact', 15000, 9, -3, 'Préfère payer environ 300 € par mois.', [[-3, 'Simulation de financement à faire']]],
   ];
   return L.map(([nom, prenom, type, ville, vehicule, prix, rappel, contact, notes, hist], i) => ({
     id: 'test' + i, creeLe: quand(-40), nom, prenom, type, ville, vehicule, prix, notes,
-    tel: '+336399800' + String(11 + i * 7).padStart(2, '0'), tel2: '', email: '',
+    tel: '+3363998' + String(11 + i * 31).padStart(4, '0'), tel2: '', email: '',
     rappel: rappel === null ? '' : jour(rappel),
     dernierContact: contact === null ? '' : quand(contact),
     historique: hist.map(([j, texte]) => ({ date: quand(j, 9 + (texte.length % 8)), texte })),
@@ -537,7 +557,7 @@ function changerModeTest(actif) {
   if (actif) {
     localStorage.setItem('eas-mode-test', '1');
   } else {
-    localStorage.removeItem('eas-mode-test');
+    localStorage.setItem('eas-mode-test', '0');
   }
   location.reload();
 }
@@ -546,12 +566,18 @@ $('#quitterTest').addEventListener('click', () => changerModeTest(false));
 $('#mTestReset').addEventListener('click', () => {
   if (!confirm('Remettre les clients de test de départ ?')) return;
   clients = clientsTest();
+  localStorage.setItem('eas-clients-test-version', VERSION_TEST);
   enregistrer();
   $('#dlgMenu').close();
   toast('Clients de test recréés');
 });
+const VERSION_TEST = '3';
 if (MODE_TEST) {
-  if (!localStorage.getItem('eas-clients-test')) { clients = clientsTest(); localStorage.setItem(CLE, JSON.stringify(clients)); }
+  if (!localStorage.getItem('eas-clients-test') || localStorage.getItem('eas-clients-test-version') !== VERSION_TEST) {
+    localStorage.setItem('eas-clients-test-version', VERSION_TEST);
+    clients = clientsTest();
+    localStorage.setItem(CLE, JSON.stringify(clients));
+  }
   $('#bandeauTest').hidden = false;
   $('#mTestTitre').textContent = 'Quitter le mode test';
   $('#mTestTexte').textContent = 'Revenir aux vrais clients. Les clients de test restent de côté pour la prochaine fois.';
