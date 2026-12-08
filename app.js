@@ -135,12 +135,7 @@ function rendre() {
       if (estARappeler(c)) {
         badges.push(`<span class="rappel-actions">
           <button class="mini fait" data-action="rappel-fait" title="Le rappel est fait : il sort de la liste">✓ Fait</button>
-          <button class="mini" data-action="reporter-menu" title="Décaler le rappel">Reporter ▾</button>
-          <span class="reports">
-            <button class="mini" data-action="reporter" data-jours="1">Demain</button>
-            <button class="mini" data-action="reporter" data-jours="3">Dans 3 jours</button>
-            <button class="mini" data-action="reporter" data-jours="7">Dans 1 semaine</button>
-          </span>
+          <button class="mini" data-action="reporter" title="Choisir une nouvelle date de rappel">📅 Reporter</button>
         </span>`);
       }
     }
@@ -255,16 +250,29 @@ $('#liste').addEventListener('click', (e) => {
     enregistrer();
     toast(`Rappel fait : ${c.nom} ${c.prenom || ''}`);
   }
-  if (action === 'reporter-menu') cible.closest('.rappel-actions').classList.toggle('ouvert');
-  if (action === 'reporter') {
-    const c = clients.find((x) => x.id === id);
-    const d = new Date();
-    d.setDate(d.getDate() + Number(cible.dataset.jours));
-    c.rappel = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    (c.historique ||= []).push({ date: new Date().toISOString(), texte: `Rappel reporté au ${dateFr(c.rappel)}` });
-    enregistrer();
-    toast(`${c.nom} ${c.prenom || ''} : rappel reporté au ${dateFr(c.rappel)}`);
-  }
+  if (action === 'reporter') ouvrirReport(id);
+});
+
+/* Reporter un rappel à la date choisie */
+let enReport = null;
+function ouvrirReport(id) {
+  enReport = clients.find((x) => x.id === id);
+  const d = new Date(); d.setDate(d.getDate() + 1);
+  const demain = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  $('#reportNom').textContent = `${(enReport.nom || '').toUpperCase()} ${enReport.prenom || ''}`;
+  $('#reportDate').min = demain;
+  $('#reportDate').value = demain;
+  $('#dlgReport').showModal();
+  $('#reportDate').focus();
+}
+$('#reportValider').addEventListener('click', () => {
+  const v = $('#reportDate').value;
+  if (!v || !enReport) return;
+  enReport.rappel = v;
+  (enReport.historique ||= []).push({ date: new Date().toISOString(), texte: `Rappel reporté au ${dateFr(v)}` });
+  $('#dlgReport').close();
+  enregistrer();
+  toast(`${enReport.nom} ${enReport.prenom || ''} : rappel reporté au ${dateFr(v)}`);
 });
 
 $('#recherche').addEventListener('input', rendre);

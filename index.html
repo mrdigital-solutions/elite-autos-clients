@@ -90,8 +90,6 @@
           cursor: pointer; color: var(--texte); }
   .mini:hover { background: #f1f3f4; }
   .mini.fait { border-color: #9fd3ae; color: var(--vert); font-weight: 600; }
-  .rappel-actions .reports { display: none; gap: 4px; }
-  .rappel-actions.ouvert .reports { display: inline-flex; }
   .b-retard { background: #fce8e6; color: var(--rouge); }
   .vide { text-align: center; color: var(--gris); padding: 50px 10px; }
   .vide .btn { margin: 6px; }
@@ -230,6 +228,16 @@
     <button class="btn" id="mTestReset" hidden>🔄 Recréer les clients de test<small>Efface les modifications faites en mode test et remet la liste de départ.</small></button>
     <p class="note" id="infoStockage"></p>
   </div>
+</dialog>
+
+<!-- Reporter un rappel -->
+<dialog id="dlgReport" style="width:min(380px,94vw)">
+  <div class="d-tete"><h2>📅 Reporter le rappel</h2><button class="btn" data-fermer>✕</button></div>
+  <div class="d-corps">
+    <p style="margin:0 0 10px"><b id="reportNom"></b></p>
+    <label>Nouvelle date de rappel<input type="date" id="reportDate"></label>
+  </div>
+  <div class="d-pied"><span class="espace"></span><button class="btn" data-fermer>Annuler</button><button class="btn primaire" id="reportValider">Reporter</button></div>
 </dialog>
 
 <!-- Confidentialité -->
