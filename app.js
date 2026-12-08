@@ -1,0 +1,492 @@
+'use strict';
+/* Elite Autos Signature – fichier clients.
+   Les données restent sur l'appareil (localStorage). Rien n'est envoyé sur Internet. */
+
+const CLE = 'eas-clients-v1';
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+let clients = charger();
+let filtre = 'tous';
+let enEdition = null; // id du client ouvert dans la fiche
+
+/* ---------- Stockage ---------- */
+function charger() {
+  try { return JSON.parse(localStorage.getItem(CLE)) || []; } catch { return []; }
+}
+function enregistrer() {
+  localStorage.setItem(CLE, JSON.stringify(clients));
+  rendre();
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
+/* ---------- Outils ---------- */
+const idNouveau = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const aujourdhui = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sansAccent = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const dateFr = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+  return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+};
+const dateHeureFr = (iso) => new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('visible');
+  clearTimeout(toast.t);
+  toast.t = setTimeout(() => t.classList.remove('visible'), 2600);
+}
+
+/* Numéro au format international (+33…) pour le lien d'appel. */
+function telInternational(brut) {
+  let s = String(brut ?? '').trim();
+  if (!s) return '';
+  s = s.replace(/[^\d+]/g, '');
+  if (s.startsWith('00')) s = '+' + s.slice(2);
+  if (s.startsWith('+')) return s;
+  if (s.length === 10 && s.startsWith('0')) return '+33' + s.slice(1);
+  if (s.length === 9 && /^[1-9]/.test(s)) return '+33' + s; // zéro perdu par Excel
+  return s;
+}
+/* Numéro lisible : 06 12 34 56 78 pour la France. */
+function telLisible(brut) {
+  const i = telInternational(brut);
+  if (i.startsWith('+33') && i.length === 12) return ('0' + i.slice(3)).replace(/(\d{2})(?=\d)/g, '$1 ');
+  return String(brut ?? '').trim();
+}
+
+/* ---------- Affichage de la liste ---------- */
+function estARappeler(c) { return c.rappel && c.rappel <= aujourdhui(); }
+
+function rendre() {
+  const q = sansAccent($('#recherche').value.trim());
+  const qChiffres = q.replace(/\D/g, '');
+  let liste = clients.filter((c) => {
+    if (filtre === 'rappel' && !estARappeler(c)) return false;
+    if (['acheteur', 'vendeur', 'prospect'].includes(filtre) && c.type !== filtre) return false;
+    if (!q) return true;
+    const texte = sansAccent([c.nom, c.prenom, c.ville, c.vehicule, c.notes, c.email].join(' '));
+    if (texte.includes(q)) return true;
+    if (qChiffres.length >= 3) {
+      const tels = [c.tel, c.tel2].map((t) => String(t || '').replace(/\D/g, '') + ' ' + telLisible(t).replace(/\D/g, '')).join(' ');
+      if (tels.includes(qChiffres)) return true;
+    }
+    return false;
+  });
+
+  liste.sort((a, b) => {
+    if (filtre === 'rappel') return (a.rappel || '').localeCompare(b.rappel || '');
+    return sansAccent(a.nom + ' ' + a.prenom).localeCompare(sansAccent(b.nom + ' ' + b.prenom));
+  });
+
+  $('#compteur').textContent = `${liste.length} client${liste.length > 1 ? 's' : ''}` + (liste.length !== clients.length ? ` sur ${clients.length}` : '');
+
+  const nbRappel = clients.filter(estARappeler).length;
+  const alerte = $('#alerteRappels');
+  alerte.hidden = nbRappel === 0 || filtre === 'rappel';
+  alerte.textContent = `🔔 ${nbRappel} client${nbRappel > 1 ? 's' : ''} à rappeler aujourd'hui — cliquez pour voir la liste`;
+
+  const zone = $('#liste');
+  if (clients.length === 0) {
+    zone.innerHTML = `<div class="vide"><p><b>Aucun client pour l'instant.</b></p>
+      <p>Importez votre fichier Excel ou ajoutez un premier client.</p>
+      <button class="btn primaire" data-action="importer">📥 Importer mon fichier Excel</button>
+      <button class="btn" data-action="ajouter">＋ Ajouter un client</button></div>`;
+    return;
+  }
+  if (liste.length === 0) {
+    zone.innerHTML = `<div class="vide">Aucun client ne correspond.</div>`;
+    return;
+  }
+
+  zone.innerHTML = liste.slice(0, 500).map((c) => {
+    const intl = telInternational(c.tel);
+    const badges = [];
+    if (c.type) badges.push(`<span class="badge b-${c.type}">${c.type[0].toUpperCase() + c.type.slice(1)}</span>`);
+    if (c.rappel) {
+      const retard = c.rappel < aujourdhui();
+      const auj = c.rappel === aujourdhui();
+      badges.push(`<span class="badge ${retard ? 'b-retard' : 'b-rappel'}">🔔 ${auj ? "Aujourd'hui" : (retard ? 'En retard · ' : '') + dateFr(c.rappel)}</span>`);
+    }
+    const infos = [
+      c.vehicule ? `🚗 ${esc(c.vehicule)}` : '',
+      c.ville ? `📍 ${esc(c.ville)}` : '',
+      c.dernierContact ? `Dernier appel : ${dateFr(c.dernierContact)}` : '',
+    ].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
+    const wa = intl.startsWith('+') ? `<a class="wa" href="https://wa.me/${intl.slice(1)}" target="_blank" rel="noopener" title="Écrire sur WhatsApp">WhatsApp</a>` : '';
+    return `<div class="client" data-id="${c.id}">
+      <div><span class="nom" data-action="ouvrir">${esc((c.nom || '').toUpperCase())} ${esc(c.prenom || '')}</span> ${badges.join(' ')}</div>
+      <div class="actions">
+        ${intl ? `<a class="appel" href="tel:${esc(intl)}" data-action="appel">📞 ${esc(telLisible(c.tel))}</a>` : ''}
+        ${wa}
+        <button class="btn" data-action="ouvrir" title="Ouvrir la fiche">✏️</button>
+      </div>
+      <div class="infos">${infos}</div>
+    </div>`;
+  }).join('') + (liste.length > 500 ? `<div class="vide">… ${liste.length - 500} autres : affinez la recherche.</div>` : '');
+}
+
+/* ---------- Fiche client ---------- */
+function ouvrirFiche(id) {
+  enEdition = id || null;
+  const c = id ? clients.find((x) => x.id === id) : {};
+  const f = $('#formClient');
+  for (const champ of ['nom', 'prenom', 'tel', 'tel2', 'email', 'ville', 'type', 'rappel', 'vehicule', 'notes']) {
+    f.elements[champ].value = c[champ] || '';
+  }
+  if (id) f.elements.tel.value = telLisible(c.tel);
+  $('#titreFiche').textContent = id ? `${(c.nom || '').toUpperCase()} ${c.prenom || ''}` : 'Nouveau client';
+  $('#btnSupprimer').hidden = !id;
+  $('#blocHistorique').hidden = !id;
+  $('#hTexte').value = '';
+  rendreHistorique(c);
+  $('#dlgClient').showModal();
+  if (!id) f.elements.nom.focus();
+}
+
+function rendreHistorique(c) {
+  const h = (c.historique || []).slice().reverse();
+  $('#hListe').innerHTML = h.length
+    ? h.map((e) => `<div class="h-ligne"><b>${dateHeureFr(e.date)}</b>${esc(e.texte)}</div>`).join('')
+    : '<p class="note">Rien pour l\'instant. Chaque appel passé depuis l\'appli est noté ici.</p>';
+}
+
+$('#dlgClient').addEventListener('close', () => {
+  if ($('#dlgClient').returnValue !== 'ok') return;
+  const f = $('#formClient');
+  const v = (n) => f.elements[n].value.trim();
+  const donnees = {
+    nom: v('nom'), prenom: v('prenom'), tel: telInternational(v('tel')) || v('tel'), tel2: v('tel2') ? telInternational(v('tel2')) : '',
+    email: v('email'), ville: v('ville'), type: v('type'), rappel: v('rappel'), vehicule: v('vehicule'), notes: v('notes'),
+  };
+  if (enEdition) {
+    Object.assign(clients.find((x) => x.id === enEdition), donnees);
+    toast('Fiche enregistrée');
+  } else {
+    const doublon = clients.find((x) => donnees.tel && telInternational(x.tel) === donnees.tel);
+    if (doublon && !confirm(`Ce numéro existe déjà pour ${doublon.nom} ${doublon.prenom || ''}. Ajouter quand même ?`)) return;
+    clients.push({ id: idNouveau(), creeLe: new Date().toISOString(), historique: [], ...donnees });
+    toast('Client ajouté');
+  }
+  enregistrer();
+});
+
+$('#hAjouter').addEventListener('click', () => {
+  const texte = $('#hTexte').value.trim();
+  if (!texte || !enEdition) return;
+  const c = clients.find((x) => x.id === enEdition);
+  (c.historique ||= []).push({ date: new Date().toISOString(), texte });
+  $('#hTexte').value = '';
+  enregistrer();
+  rendreHistorique(c);
+});
+$('#hTexte').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#hAjouter').click(); } });
+
+$('#btnSupprimer').addEventListener('click', () => {
+  const c = clients.find((x) => x.id === enEdition);
+  if (!c || !confirm(`Supprimer définitivement ${c.nom} ${c.prenom || ''} ?`)) return;
+  clients = clients.filter((x) => x.id !== enEdition);
+  $('#dlgClient').close();
+  enregistrer();
+  toast('Client supprimé');
+});
+
+/* ---------- Événements de la liste ---------- */
+$('#liste').addEventListener('click', (e) => {
+  const cible = e.target.closest('[data-action]');
+  if (!cible) return;
+  const action = cible.dataset.action;
+  const id = cible.closest('.client')?.dataset.id;
+  if (action === 'ouvrir') ouvrirFiche(id);
+  if (action === 'ajouter') ouvrirFiche(null);
+  if (action === 'importer') $('#fichierImport').click();
+  if (action === 'appel') {
+    // Le lien tel: lance l'appel (Mobile connecté sur PC, le téléphone sur mobile). On note l'appel.
+    const c = clients.find((x) => x.id === id);
+    c.dernierContact = new Date().toISOString();
+    (c.historique ||= []).push({ date: c.dernierContact, texte: '📞 Appel passé' });
+    localStorage.setItem(CLE, JSON.stringify(clients));
+    setTimeout(rendre, 300);
+  }
+});
+
+$('#recherche').addEventListener('input', rendre);
+$('#filtres').addEventListener('click', (e) => {
+  const p = e.target.closest('.puce');
+  if (!p) return;
+  filtre = p.dataset.filtre;
+  $$('.puce').forEach((x) => x.classList.toggle('actif', x === p));
+  rendre();
+});
+$('#alerteRappels').addEventListener('click', () => $('[data-filtre="rappel"]').click());
+$('#btnAjouter').addEventListener('click', () => ouvrirFiche(null));
+$$('[data-fermer]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
+
+/* ---------- Menu Fichier ---------- */
+$('#btnMenu').addEventListener('click', () => {
+  const taille = new Blob([localStorage.getItem(CLE) || '']).size;
+  const derniere = localStorage.getItem(CLE + '-derniere-sauvegarde');
+  $('#infoStockage').textContent = `${clients.length} clients enregistrés sur cet appareil (${Math.ceil(taille / 1024)} Ko). `
+    + (derniere ? `Dernière sauvegarde : ${dateFr(derniere)}.` : 'Aucune sauvegarde faite pour l\'instant.');
+  $('#dlgMenu').showModal();
+});
+$('#mImporter').addEventListener('click', () => { $('#dlgMenu').close(); $('#fichierImport').click(); });
+$('#mRestaurer').addEventListener('click', () => { $('#dlgMenu').close(); $('#fichierRestaurer').click(); });
+
+function telecharger(nom, contenu, type) {
+  const url = URL.createObjectURL(new Blob([contenu], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: nom });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+$('#mSauvegarder').addEventListener('click', () => {
+  telecharger(`sauvegarde-clients-${aujourdhui()}.json`, JSON.stringify({ application: 'elite-autos-clients', version: 1, date: new Date().toISOString(), clients }, null, 1), 'application/json');
+  localStorage.setItem(CLE + '-derniere-sauvegarde', new Date().toISOString());
+  $('#dlgMenu').close();
+  toast('Sauvegarde téléchargée');
+});
+
+$('#fichierRestaurer').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.clients)) throw new Error();
+    if (!confirm(`Remplacer les ${clients.length} clients actuels par les ${d.clients.length} de la sauvegarde du ${dateFr(d.date)} ?`)) return;
+    clients = d.clients;
+    enregistrer();
+    toast('Sauvegarde restaurée');
+  } catch { alert("Ce fichier n'est pas une sauvegarde valide."); }
+});
+
+const COLONNES_EXPORT = [['nom', 'Nom'], ['prenom', 'Prénom'], ['tel', 'Téléphone'], ['tel2', 'Autre téléphone'], ['email', 'E-mail'], ['ville', 'Ville'],
+  ['type', 'Type'], ['vehicule', 'Véhicule'], ['rappel', 'À rappeler le'], ['dernierContact', 'Dernier appel'], ['notes', 'Notes']];
+
+$('#mExporter').addEventListener('click', () => {
+  const cellule = (v) => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const lignes = [COLONNES_EXPORT.map((c) => c[1]).join(';')];
+  for (const c of clients) {
+    lignes.push(COLONNES_EXPORT.map(([k]) => {
+      if (k === 'tel' || k === 'tel2') return cellule(telLisible(c[k]));
+      if (k === 'dernierContact' || k === 'rappel') return cellule(c[k] ? dateFr(c[k]) : '');
+      return cellule(c[k]);
+    }).join(';'));
+  }
+  telecharger(`clients-${aujourdhui()}.csv`, '﻿' + lignes.join('\r\n'), 'text/csv;charset=utf-8');
+  $('#dlgMenu').close();
+  toast('Fichier Excel téléchargé');
+});
+
+/* ---------- Import Excel / CSV ---------- */
+const CHAMPS_IMPORT = [
+  ['nom', 'Nom', /^(nom|name|nom ?client|client|nom de famille|raison sociale)$/],
+  ['prenom', 'Prénom', /^(prenom|first ?name)$/],
+  ['tel', 'Téléphone', /(tel|phone|portable|mobile|gsm|numero|num)/],
+  ['tel2', 'Autre téléphone', /^$/],
+  ['email', 'E-mail', /(mail|courriel)/],
+  ['ville', 'Ville', /(ville|city|commune|cp|adresse)/],
+  ['vehicule', 'Véhicule', /(vehicule|voiture|auto|modele|marque|immat)/],
+  ['notes', 'Notes', /(note|remarque|commentaire|observation|info)/],
+];
+let importLignes = null;
+
+$('#fichierImport').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try {
+    let lignes;
+    if (/\.xlsx$/i.test(f.name)) lignes = await lireXlsx(await f.arrayBuffer());
+    else if (/\.xls$/i.test(f.name)) throw new Error('Ancien format .xls : dans Excel, faites « Enregistrer sous » au format .xlsx, puis réessayez.');
+    else lignes = lireCsv(await lireTexte(f));
+    lignes = lignes.filter((l) => l.some((x) => String(x).trim() !== ''));
+    if (lignes.length < 2) throw new Error('Le fichier semble vide.');
+    preparerImport(lignes, f.name);
+  } catch (err) {
+    alert("Impossible de lire ce fichier.\n" + (err.message || ''));
+  }
+});
+
+function preparerImport(lignes, nomFichier) {
+  // La première ligne du fichier sert d'en-tête.
+  const entetes = lignes[0].map((x) => String(x).trim());
+  importLignes = lignes;
+  const norm = entetes.map((h) => sansAccent(h).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim());
+  const pris = new Set();
+  const choix = {};
+  for (const [cle, , re] of CHAMPS_IMPORT) {
+    let i = norm.findIndex((h, idx) => !pris.has(idx) && h && re.test(h));
+    if (cle === 'tel2') {
+      i = norm.findIndex((h, idx) => !pris.has(idx) && /(tel|phone|portable|mobile|gsm|numero)/.test(h));
+    }
+    if (i >= 0) { pris.add(i); choix[cle] = i; } else choix[cle] = -1;
+  }
+  // Si aucune colonne téléphone n'est trouvée par son nom, on prend celle qui contient le plus de numéros.
+  if (choix.tel < 0) {
+    let meilleur = -1, score = 0;
+    entetes.forEach((_, i) => {
+      const s = lignes.slice(1, 50).filter((l) => /^\+?[\d .\-()]{9,}$/.test(String(l[i] ?? '').trim())).length;
+      if (s > score) { score = s; meilleur = i; }
+    });
+    choix.tel = meilleur;
+  }
+
+  const options = (sel) => `<option value="-1">— ne pas importer —</option>` + entetes.map((h, i) => `<option value="${i}" ${i === sel ? 'selected' : ''}>${esc(h || 'Colonne ' + (i + 1))}</option>`).join('');
+  $('#importColonnes').innerHTML = CHAMPS_IMPORT.map(([cle, libelle]) => `<label>${libelle}<select data-champ="${cle}">${options(choix[cle])}</select></label>`).join('');
+  $('#importApercu').innerHTML = `<tr>${entetes.map((h) => `<th>${esc(h)}</th>`).join('')}</tr>` +
+    lignes.slice(1, 6).map((l) => `<tr>${entetes.map((_, i) => `<td>${esc(l[i] ?? '')}</td>`).join('')}</tr>`).join('');
+  $('#importResume').textContent = `« ${nomFichier} » : ${lignes.length - 1} lignes trouvées. Vérifiez que chaque information correspond à la bonne colonne de votre fichier, puis cliquez sur Importer.`;
+  $('#dlgImport').showModal();
+}
+
+$('#importValider').addEventListener('click', () => {
+  const col = {};
+  $$('#importColonnes select').forEach((s) => { col[s.dataset.champ] = Number(s.value); });
+  if (col.nom < 0 && col.tel < 0) { alert('Choisissez au moins la colonne du nom ou celle du téléphone.'); return; }
+  const existants = new Set(clients.map((c) => telInternational(c.tel)).filter(Boolean));
+  let ajoutes = 0, doublons = 0, ignores = 0;
+  for (const l of importLignes.slice(1)) {
+    const v = (k) => (col[k] >= 0 ? String(l[col[k]] ?? '').trim() : '');
+    const nom = v('nom'), prenom = v('prenom');
+    const tel = telInternational(v('tel'));
+    if (!nom && !tel) { ignores++; continue; }
+    if (tel && existants.has(tel)) { doublons++; continue; }
+    clients.push({
+      id: idNouveau(), creeLe: new Date().toISOString(), historique: [],
+      nom: nom || '(sans nom)', prenom, tel: tel || v('tel'), tel2: telInternational(v('tel2')),
+      email: v('email'), ville: v('ville'), type: '', rappel: '', vehicule: v('vehicule'), notes: v('notes'),
+    });
+    if (tel) existants.add(tel);
+    ajoutes++;
+  }
+  $('#dlgImport').close();
+  importLignes = null;
+  enregistrer();
+  alert(`${ajoutes} client${ajoutes > 1 ? 's' : ''} importé${ajoutes > 1 ? 's' : ''}.` +
+    (doublons ? `\n${doublons} déjà présent${doublons > 1 ? 's' : ''} (même numéro), non ajouté${doublons > 1 ? 's' : ''}.` : '') +
+    (ignores ? `\n${ignores} ligne${ignores > 1 ? 's' : ''} vide${ignores > 1 ? 's' : ''} ignorée${ignores > 1 ? 's' : ''}.` : ''));
+});
+
+/* Texte d'un CSV : UTF-8, sinon Windows-1252 (CSV enregistré par Excel en français). */
+async function lireTexte(f) {
+  const buf = await f.arrayBuffer();
+  const utf8 = new TextDecoder('utf-8').decode(buf);
+  return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buf) : utf8.replace(/^﻿/, '');
+}
+
+function lireCsv(texte) {
+  const premiere = texte.split(/\r?\n/, 1)[0];
+  const sep = [';', '\t', ','].sort((a, b) => premiere.split(b).length - premiere.split(a).length)[0];
+  const lignes = []; let ligne = []; let cell = ''; let guillemets = false;
+  for (let i = 0; i < texte.length; i++) {
+    const ch = texte[i];
+    if (guillemets) {
+      if (ch === '"') { if (texte[i + 1] === '"') { cell += '"'; i++; } else guillemets = false; }
+      else cell += ch;
+    } else if (ch === '"') guillemets = true;
+    else if (ch === sep) { ligne.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && texte[i + 1] === '\n') i++;
+      ligne.push(cell); lignes.push(ligne); ligne = []; cell = '';
+    } else cell += ch;
+  }
+  if (cell || ligne.length) { ligne.push(cell); lignes.push(ligne); }
+  return lignes;
+}
+
+/* Lecture d'un .xlsx sans bibliothèque : c'est un ZIP de fichiers XML. On lit la première feuille. */
+async function lireXlsx(buffer) {
+  const fichiers = await dezipper(buffer);
+  const xml = (nom) => fichiers[nom] ? new DOMParser().parseFromString(fichiers[nom], 'application/xml') : null;
+  const partages = [];
+  const ss = xml('xl/sharedStrings.xml');
+  if (ss) for (const si of ss.getElementsByTagName('si')) {
+    partages.push(Array.from(si.getElementsByTagName('t')).map((t) => t.textContent).join(''));
+  }
+  // Première feuille du classeur
+  let cheminFeuille = 'xl/worksheets/sheet1.xml';
+  const wb = xml('xl/workbook.xml'), rels = xml('xl/_rels/workbook.xml.rels');
+  if (wb && rels) {
+    const feuille = wb.getElementsByTagName('sheet')[0];
+    const rid = feuille && (feuille.getAttribute('r:id') || feuille.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+    for (const r of rels.getElementsByTagName('Relationship')) {
+      if (r.getAttribute('Id') === rid) {
+        const cible = r.getAttribute('Target').replace(/^\//, '');
+        cheminFeuille = cible.startsWith('xl/') ? cible : 'xl/' + cible;
+      }
+    }
+  }
+  const sh = xml(cheminFeuille);
+  if (!sh) throw new Error('Feuille introuvable dans le classeur.');
+  const lignes = [];
+  for (const row of sh.getElementsByTagName('row')) {
+    const ligne = [];
+    let auto = 0;
+    for (const c of row.getElementsByTagName('c')) {
+      const ref = c.getAttribute('r');
+      const col = ref ? colonneIndex(ref) : auto;
+      auto = col + 1;
+      const t = c.getAttribute('t');
+      const v = c.getElementsByTagName('v')[0]?.textContent ?? '';
+      let val;
+      if (t === 's') val = partages[Number(v)] ?? '';
+      else if (t === 'inlineStr') val = Array.from(c.getElementsByTagName('t')).map((x) => x.textContent).join('');
+      else if (t === 'b') val = v === '1' ? 'VRAI' : 'FAUX';
+      else val = /^-?\d+(\.\d+)?(E[+-]?\d+)?$/i.test(v) && /E/i.test(v) ? String(Number(v)) : v;
+      ligne[col] = val;
+    }
+    for (let i = 0; i < ligne.length; i++) if (ligne[i] === undefined) ligne[i] = '';
+    const r = Number(row.getAttribute('r')) - 1;
+    if (r >= 0) lignes[r] = ligne; else lignes.push(ligne);
+  }
+  return lignes.filter(Boolean);
+}
+function colonneIndex(ref) {
+  const lettres = ref.match(/^[A-Z]+/i)[0].toUpperCase();
+  let n = 0;
+  for (const ch of lettres) n = n * 26 + (ch.charCodeAt(0) - 64);
+  return n - 1;
+}
+async function dezipper(buffer) {
+  const dv = new DataView(buffer);
+  const octets = new Uint8Array(buffer);
+  let fin = -1;
+  for (let i = buffer.byteLength - 22; i >= Math.max(0, buffer.byteLength - 65557); i--) {
+    if (dv.getUint32(i, true) === 0x06054b50) { fin = i; break; }
+  }
+  if (fin < 0) throw new Error("Ce n'est pas un fichier .xlsx valide.");
+  const nb = dv.getUint16(fin + 10, true);
+  let p = dv.getUint32(fin + 16, true);
+  const res = {};
+  const dec = new TextDecoder('utf-8');
+  for (let k = 0; k < nb; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const methode = dv.getUint16(p + 10, true);
+    const taille = dv.getUint32(p + 20, true);
+    const lNom = dv.getUint16(p + 28, true), lExtra = dv.getUint16(p + 30, true), lCom = dv.getUint16(p + 32, true);
+    const local = dv.getUint32(p + 42, true);
+    const nom = dec.decode(octets.subarray(p + 46, p + 46 + lNom));
+    p += 46 + lNom + lExtra + lCom;
+    if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(nom)) continue;
+    const debut = local + 30 + dv.getUint16(local + 26, true) + dv.getUint16(local + 28, true);
+    const brut = octets.subarray(debut, debut + taille);
+    let data;
+    if (methode === 0) data = brut;
+    else if (methode === 8) data = new Uint8Array(await new Response(new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    else continue;
+    res[nom] = dec.decode(data);
+  }
+  return res;
+}
+
+/* ---------- Démarrage ---------- */
+rendre();
+if (location.protocol.startsWith('http') && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

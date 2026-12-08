@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Elite Autos Signature – Clients</title>
+<meta name="theme-color" content="#1f3a5f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --bleu: #1f3a5f; --bleu-clair: #e8eef6; --vert: #1e8e3e; --vert-clair: #e6f4ea;
+    --orange: #c26401; --orange-clair: #fdf0e1; --rouge: #c5221f; --gris: #5f6368;
+    --bord: #dadce0; --fond: #f5f7fa; --carte: #fff; --texte: #202124;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--fond); color: var(--texte); font-size: 16px; }
+  button, input, select, textarea { font: inherit; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bleu); color: #fff;
+           padding: 12px 16px calc(12px) 16px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  .barre { display: flex; gap: 10px; align-items: center; max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0; white-space: nowrap; }
+  #recherche { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px; border: 0; font-size: 16px; }
+  .btn { border: 1px solid var(--bord); background: #fff; color: var(--texte); border-radius: 10px;
+         padding: 9px 14px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { filter: brightness(.96); }
+  .btn.primaire { background: var(--vert); border-color: var(--vert); color: #fff; font-weight: 600; }
+  .btn.danger { color: var(--rouge); border-color: #f1c0bf; }
+  .btn.discret { background: transparent; border-color: rgba(255,255,255,.4); color: #fff; }
+  main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 90px; }
+  .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .puce { border: 1px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .puce.actif { background: var(--bleu); border-color: var(--bleu); color: #fff; }
+  .compteur { margin-left: auto; color: var(--gris); font-size: 14px; }
+  .alerte { background: var(--orange-clair); border: 1px solid #f5c98f; color: #7a3e00; border-radius: 12px;
+            padding: 10px 14px; margin-bottom: 12px; cursor: pointer; }
+  .liste { display: flex; flex-direction: column; gap: 8px; }
+  .client { background: var(--carte); border: 1px solid var(--bord); border-radius: 12px; padding: 12px 14px;
+            display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+  .client .nom { font-weight: 600; font-size: 17px; cursor: pointer; }
+  .client .nom:hover { text-decoration: underline; }
+  .client .infos { color: var(--gris); font-size: 14px; display: flex; gap: 6px 14px; flex-wrap: wrap; }
+  .client .actions { display: flex; gap: 6px; grid-row: span 2; }
+  .tel { font-variant-numeric: tabular-nums; font-size: 18px; color: var(--bleu); font-weight: 600;
+         text-decoration: none; }
+  .appel { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px;
+           font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+  .appel:hover { filter: brightness(1.08); }
+  .wa { background: #25d366; color: #fff; border-radius: 10px; padding: 10px 12px; text-decoration: none; font-weight: 600; }
+  .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
+  .b-acheteur { background: var(--vert-clair); color: var(--vert); }
+  .b-vendeur { background: var(--bleu-clair); color: var(--bleu); }
+  .b-prospect { background: #f1f3f4; color: var(--gris); }
+  .b-rappel { background: var(--orange-clair); color: var(--orange); }
+  .b-retard { background: #fce8e6; color: var(--rouge); }
+  .vide { text-align: center; color: var(--gris); padding: 50px 10px; }
+  .vide .btn { margin: 6px; }
+  /* Fenêtres */
+  dialog { border: 0; border-radius: 16px; padding: 0; width: min(640px, 96vw); max-height: 92vh;
+           box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .d-tete { padding: 16px 20px; border-bottom: 1px solid var(--bord); display: flex; align-items: center; gap: 10px; }
+  .d-tete h2 { margin: 0; font-size: 19px; flex: 1; }
+  .d-corps { padding: 16px 20px; overflow: auto; max-height: calc(92vh - 140px); }
+  .d-pied { padding: 12px 20px; border-top: 1px solid var(--bord); display: flex; gap: 8px; flex-wrap: wrap; }
+  .d-pied .espace { flex: 1; }
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+  .grille .large { grid-column: 1 / -1; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--gris); }
+  label input, label select, label textarea { padding: 9px 11px; border: 1px solid var(--bord); border-radius: 8px;
+           color: var(--texte); background: #fff; }
+  textarea { resize: vertical; min-height: 70px; }
+  .historique { margin-top: 14px; }
+  .historique h3 { font-size: 15px; margin: 0 0 8px; }
+  .h-ligne { font-size: 14px; padding: 6px 0; border-bottom: 1px dashed var(--bord); }
+  .h-ligne b { color: var(--gris); font-weight: 500; margin-right: 8px; }
+  .h-ajout { display: flex; gap: 8px; margin-bottom: 8px; }
+  .h-ajout input { flex: 1; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; }
+  .menu-liste { display: flex; flex-direction: column; gap: 8px; }
+  .menu-liste .btn { text-align: left; padding: 12px 14px; }
+  .menu-liste small { display: block; color: var(--gris); }
+  table.apercu { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }
+  table.apercu td, table.apercu th { border: 1px solid var(--bord); padding: 4px 6px; text-align: left; }
+  .note { font-size: 14px; color: var(--gris); }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #323232; color: #fff;
+           padding: 10px 18px; border-radius: 10px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.visible { opacity: 1; }
+  .flottant { position: fixed; right: 20px; bottom: 20px; border-radius: 999px; padding: 14px 22px;
+              box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 17px; }
+  @media (max-width: 640px) {
+    h1 { display: none; }
+    .grille { grid-template-columns: 1fr; }
+    .client { grid-template-columns: 1fr; }
+    .client .actions { grid-row: auto; }
+    .client .actions .appel { flex: 1; justify-content: center; }
+    #btnMenuTexte { display: none; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="barre">
+    <h1>🚗 Elite Autos Signature <small style="font-weight:400;opacity:.75;font-size:14px">· Clients</small></h1>
+    <input id="recherche" type="search" placeholder="Rechercher un nom, un numéro, une voiture…" autocomplete="off">
+    <button class="btn discret" id="btnMenu" title="Importer, exporter, sauvegarder">☰ <span id="btnMenuTexte">Fichier</span></button>
+  </div>
+</header>
+
+<main>
+  <div id="alerteRappels" class="alerte" hidden></div>
+  <div class="filtres" id="filtres">
+    <button class="puce actif" data-filtre="tous">Tous</button>
+    <button class="puce" data-filtre="rappel">À rappeler</button>
+    <button class="puce" data-filtre="acheteur">Acheteurs</button>
+    <button class="puce" data-filtre="vendeur">Vendeurs</button>
+    <button class="puce" data-filtre="prospect">Prospects</button>
+    <span class="compteur" id="compteur"></span>
+  </div>
+  <div class="liste" id="liste"></div>
+</main>
+
+<button class="btn primaire flottant" id="btnAjouter">＋ Nouveau client</button>
+
+<!-- Fiche client -->
+<dialog id="dlgClient">
+  <form method="dialog" id="formClient">
+    <div class="d-tete"><h2 id="titreFiche">Nouveau client</h2><button class="btn" value="annuler" formnovalidate>✕</button></div>
+    <div class="d-corps">
+      <div class="grille">
+        <label>Nom<input name="nom" required autocomplete="off"></label>
+        <label>Prénom<input name="prenom" autocomplete="off"></label>
+        <label>Téléphone<input name="tel" type="tel" required autocomplete="off" placeholder="06 12 34 56 78"></label>
+        <label>Autre téléphone<input name="tel2" type="tel" autocomplete="off"></label>
+        <label>E-mail<input name="email" type="email" autocomplete="off"></label>
+        <label>Ville<input name="ville" autocomplete="off"></label>
+        <label>Type
+          <select name="type">
+            <option value="">—</option>
+            <option value="acheteur">Acheteur</option>
+            <option value="vendeur">Vendeur</option>
+            <option value="prospect">Prospect</option>
+          </select>
+        </label>
+        <label>À rappeler le<input name="rappel" type="date"></label>
+        <label class="large">Véhicule (recherché, acheté ou vendu)<input name="vehicule" autocomplete="off" placeholder="ex. Clio 4 diesel, budget 8 000 €"></label>
+        <label class="large">Notes<textarea name="notes"></textarea></label>
+      </div>
+      <div class="historique" id="blocHistorique">
+        <h3>Historique</h3>
+        <div class="h-ajout"><input id="hTexte" placeholder="Ajouter une note (ex. a rappelé, attend une offre…)"><button type="button" class="btn" id="hAjouter">Ajouter</button></div>
+        <div id="hListe"></div>
+      </div>
+    </div>
+    <div class="d-pied">
+      <button type="button" class="btn danger" id="btnSupprimer">Supprimer</button>
+      <span class="espace"></span>
+      <button class="btn" value="annuler" formnovalidate>Annuler</button>
+      <button class="btn primaire" value="ok">Enregistrer</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Menu fichier -->
+<dialog id="dlgMenu">
+  <div class="d-tete"><h2>Fichier</h2><button class="btn" data-fermer>✕</button></div>
+  <div class="d-corps menu-liste">
+    <button class="btn" id="mImporter">📥 Importer un fichier Excel ou CSV<small>Ajoute les clients de votre fichier actuel (.xlsx ou .csv). Les numéros déjà présents ne sont pas ajoutés en double.</small></button>
+    <button class="btn" id="mExporter">📤 Exporter vers Excel<small>Crée un fichier .csv qui s'ouvre dans Excel.</small></button>
+    <button class="btn" id="mSauvegarder">💾 Faire une sauvegarde<small>Télécharge une copie complète (clients et historique). À faire régulièrement.</small></button>
+    <button class="btn" id="mRestaurer">♻️ Restaurer une sauvegarde<small>Remplace la liste actuelle par celle d'un fichier de sauvegarde.</small></button>
+    <p class="note" id="infoStockage"></p>
+  </div>
+</dialog>
+
+<!-- Import -->
+<dialog id="dlgImport">
+  <div class="d-tete"><h2>Importer des clients</h2><button class="btn" data-fermer>✕</button></div>
+  <div class="d-corps">
+    <p class="note" id="importResume"></p>
+    <div class="grille" id="importColonnes"></div>
+    <table class="apercu" id="importApercu"></table>
+  </div>
+  <div class="d-pied"><span class="espace"></span><button class="btn" data-fermer>Annuler</button><button class="btn primaire" id="importValider">Importer</button></div>
+</dialog>
+
+<input type="file" id="fichierImport" accept=".xlsx,.csv,.txt" hidden>
+<input type="file" id="fichierRestaurer" accept=".json" hidden>
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
