@@ -2,7 +2,13 @@
 /* Elite Autos Signature – fichier clients.
    Les données restent sur l'appareil (localStorage). Rien n'est envoyé sur Internet. */
 
-const CLE = 'eas-clients-v1';
+// Lien direct vers le mode test : …/?test (pratique pour faire essayer l'appli).
+if (new URLSearchParams(location.search).has('test')) {
+  localStorage.setItem('eas-mode-test', '1');
+  history.replaceState(null, '', location.pathname);
+}
+const MODE_TEST = localStorage.getItem('eas-mode-test') === '1';
+const CLE = MODE_TEST ? 'eas-clients-test' : 'eas-clients-v1';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
 
@@ -43,6 +49,15 @@ function toast(msg) {
   toast.t = setTimeout(() => t.classList.remove('visible'), 2600);
 }
 
+const prixFr = (n) => Number(n).toLocaleString('fr-FR') + ' €';
+const libellePrix = (type) => ({ acheteur: 'Budget', vendeur: 'Prix demandé' }[type] || 'Prix');
+const lirePrix = (s) => {
+  let t = String(s).replace(/[^\d,.]/g, '');
+  if (/\.\d{3}(\D|$)/.test(t)) t = t.replace(/\./g, ''); // 8.500 = huit mille cinq cents
+  const n = Number(t.replace(',', '.'));
+  return n > 0 ? Math.round(n) : '';
+};
+
 /* Numéro au format international (+33…) pour le lien d'appel. */
 function telInternational(brut) {
   let s = String(brut ?? '').trim();
@@ -71,7 +86,7 @@ function rendre() {
     if (filtre === 'rappel' && !estARappeler(c)) return false;
     if (['acheteur', 'vendeur', 'prospect'].includes(filtre) && c.type !== filtre) return false;
     if (!q) return true;
-    const texte = sansAccent([c.nom, c.prenom, c.ville, c.vehicule, c.notes, c.email].join(' '));
+    const texte = sansAccent([c.nom, c.prenom, c.ville, c.vehicule, c.notes, c.email, c.prix].join(' '));
     if (texte.includes(q)) return true;
     if (qChiffres.length >= 3) {
       const tels = [c.tel, c.tel2].map((t) => String(t || '').replace(/\D/g, '') + ' ' + telLisible(t).replace(/\D/g, '')).join(' ');
@@ -116,6 +131,7 @@ function rendre() {
     }
     const infos = [
       c.vehicule ? `🚗 ${esc(c.vehicule)}` : '',
+      c.prix ? `💶 ${libellePrix(c.type)} : <b>${prixFr(c.prix)}</b>` : '',
       c.ville ? `📍 ${esc(c.ville)}` : '',
       c.dernierContact ? `Dernier appel : ${dateFr(c.dernierContact)}` : '',
     ].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
@@ -137,10 +153,11 @@ function ouvrirFiche(id) {
   enEdition = id || null;
   const c = id ? clients.find((x) => x.id === id) : {};
   const f = $('#formClient');
-  for (const champ of ['nom', 'prenom', 'tel', 'tel2', 'email', 'ville', 'type', 'rappel', 'vehicule', 'notes']) {
+  for (const champ of ['nom', 'prenom', 'tel', 'tel2', 'email', 'ville', 'type', 'rappel', 'vehicule', 'prix', 'notes']) {
     f.elements[champ].value = c[champ] || '';
   }
   if (id) f.elements.tel.value = telLisible(c.tel);
+  $('#libellePrix').textContent = libellePrix(c.type) + ' (€)';
   $('#titreFiche').textContent = id ? `${(c.nom || '').toUpperCase()} ${c.prenom || ''}` : 'Nouveau client';
   $('#btnSupprimer').hidden = !id;
   $('#blocHistorique').hidden = !id;
@@ -163,7 +180,7 @@ $('#dlgClient').addEventListener('close', () => {
   const v = (n) => f.elements[n].value.trim();
   const donnees = {
     nom: v('nom'), prenom: v('prenom'), tel: telInternational(v('tel')) || v('tel'), tel2: v('tel2') ? telInternational(v('tel2')) : '',
-    email: v('email'), ville: v('ville'), type: v('type'), rappel: v('rappel'), vehicule: v('vehicule'), notes: v('notes'),
+    email: v('email'), ville: v('ville'), type: v('type'), rappel: v('rappel'), vehicule: v('vehicule'), prix: v('prix') ? Number(v('prix')) : '', notes: v('notes'),
   };
   if (enEdition) {
     Object.assign(clients.find((x) => x.id === enEdition), donnees);
@@ -176,6 +193,8 @@ $('#dlgClient').addEventListener('close', () => {
   }
   enregistrer();
 });
+
+$('#formClient').elements.type.addEventListener('change', (e) => { $('#libellePrix').textContent = libellePrix(e.target.value) + ' (€)'; });
 
 $('#hAjouter').addEventListener('click', () => {
   const texte = $('#hTexte').value.trim();
@@ -267,7 +286,7 @@ $('#fichierRestaurer').addEventListener('change', async (e) => {
 });
 
 const COLONNES_EXPORT = [['nom', 'Nom'], ['prenom', 'Prénom'], ['tel', 'Téléphone'], ['tel2', 'Autre téléphone'], ['email', 'E-mail'], ['ville', 'Ville'],
-  ['type', 'Type'], ['vehicule', 'Véhicule'], ['rappel', 'À rappeler le'], ['dernierContact', 'Dernier appel'], ['notes', 'Notes']];
+  ['type', 'Type'], ['vehicule', 'Véhicule'], ['prix', 'Prix / budget (€)'], ['rappel', 'À rappeler le'], ['dernierContact', 'Dernier appel'], ['notes', 'Notes']];
 
 $('#mExporter').addEventListener('click', () => {
   const cellule = (v) => { const s = String(v ?? ''); return /[;"\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -293,6 +312,7 @@ const CHAMPS_IMPORT = [
   ['email', 'E-mail', /(mail|courriel)/],
   ['ville', 'Ville', /(ville|city|commune|cp|adresse)/],
   ['vehicule', 'Véhicule', /(vehicule|voiture|auto|modele|marque|immat)/],
+  ['prix', 'Prix / budget', /(prix|budget|montant|tarif)/],
   ['notes', 'Notes', /(note|remarque|commentaire|observation|info)/],
 ];
 let importLignes = null;
@@ -360,7 +380,7 @@ $('#importValider').addEventListener('click', () => {
     clients.push({
       id: idNouveau(), creeLe: new Date().toISOString(), historique: [],
       nom: nom || '(sans nom)', prenom, tel: tel || v('tel'), tel2: telInternational(v('tel2')),
-      email: v('email'), ville: v('ville'), type: '', rappel: '', vehicule: v('vehicule'), notes: v('notes'),
+      email: v('email'), ville: v('ville'), type: '', rappel: '', vehicule: v('vehicule'), prix: lirePrix(v('prix')), notes: v('notes'),
     });
     if (tel) existants.add(tel);
     ajoutes++;
@@ -483,6 +503,60 @@ async function dezipper(buffer) {
     res[nom] = dec.decode(data);
   }
   return res;
+}
+
+/* ---------- Mode test ---------- */
+// Numéros en 06 39 98 xx xx : tranche réservée par l'ARCEP aux œuvres de fiction, ils n'appellent personne.
+function clientsTest() {
+  const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+  const quand = (n, h = 10) => { const d = new Date(); d.setDate(d.getDate() + n); d.setHours(h, 15, 0, 0); return d.toISOString(); };
+  const L = [
+    ['MARTIN', 'Paul', 'acheteur', 'Lyon', 'Cherche Clio 4 ou 208, diesel, < 100 000 km', 9000, 0, -3, 'Veut une reprise de sa Twingo.', [[-10, 'Premier contact, passé au garage'], [-3, '📞 Appel passé'], [-3, 'Attend une proposition avec reprise']]],
+    ['DURAND', 'Léa', 'acheteur', 'Vénissieux', 'Golf 7 TDI, boîte auto', 14500, -2, -9, 'Financement par crédit, accord de principe.', [[-9, '📞 Appel passé'], [-9, 'Envoyer photos de la Golf grise']]],
+    ['PETIT', 'Ali', 'vendeur', 'Villeurbanne', 'Vend Peugeot 3008 GT Line 2019, 78 000 km', 18500, 1, -1, 'Prix négociable, contrôle technique OK.', [[-1, 'A envoyé les photos par WhatsApp']]],
+    ['BERNARD', 'Sophie', 'prospect', 'Bron', 'Intéressée par un SUV, rien de précis', 12000, 5, -20, '', [[-20, 'Vue sur Leboncoin, à relancer']]],
+    ['ROUSSEAU', 'Karim', 'vendeur', 'Lyon 8e', 'Vend Audi A3 Sportback 2017, 120 000 km', 13900, null, -4, 'Proposé 12 500 €, il réfléchit.', [[-6, '📞 Appel passé'], [-4, 'Offre faite à 12 500 €']]],
+    ['MOREAU', 'Julie', 'acheteur', 'Caluire', 'Citadine automatique pour jeune conductrice', 7500, 0, -7, 'Pour sa fille.', [[-7, '📞 Appel passé']]],
+    ['LAMBERT', 'Yanis', 'prospect', 'Saint-Priest', 'Hésite entre achat et LOA', 20000, 10, -2, '', [[-2, 'Rappeler quand il a sa réponse banque']]],
+    ['GIRARD', 'Nadia', 'vendeur', 'Décines', 'Vend Renault Captur 2020, 45 000 km', 15900, -5, -15, 'Pas de nouvelles depuis 2 semaines.', [[-15, 'Estimation donnée']]],
+    ['FONTAINE', 'Marc', 'acheteur', 'Oullins', 'BMW Série 1, essence, après 2018', 17000, 3, -1, 'Client sérieux, a déjà acheté chez nous en 2023.', [[-1, '📞 Appel passé'], [-1, 'Viendra essayer samedi']]],
+    ['CHEVALIER', 'Inès', 'prospect', 'Villeurbanne', '', '', null, null, 'Laissé son numéro au salon auto.', []],
+    ['NGUYEN', 'Thomas', 'vendeur', 'Lyon 3e', 'Vend Toyota Yaris hybride 2021', 16500, 2, -3, '', [[-3, '📞 Appel passé']]],
+    ['BENALI', 'Sarah', 'acheteur', 'Vaulx-en-Velin', 'Dacia Duster ou Sandero Stepway', 11000, null, -30, 'A acheté ailleurs ?', [[-30, '📞 Appel passé']]],
+  ];
+  return L.map(([nom, prenom, type, ville, vehicule, prix, rappel, contact, notes, hist], i) => ({
+    id: 'test' + i, creeLe: quand(-40), nom, prenom, type, ville, vehicule, prix, notes,
+    tel: '+336399800' + String(11 + i * 7).padStart(2, '0'), tel2: '', email: '',
+    rappel: rappel === null ? '' : jour(rappel),
+    dernierContact: contact === null ? '' : quand(contact),
+    historique: hist.map(([j, texte]) => ({ date: quand(j, 9 + (texte.length % 8)), texte })),
+  }));
+}
+
+function changerModeTest(actif) {
+  if (actif) {
+    localStorage.setItem('eas-mode-test', '1');
+  } else {
+    localStorage.removeItem('eas-mode-test');
+  }
+  location.reload();
+}
+$('#mTest').addEventListener('click', () => changerModeTest(!MODE_TEST));
+$('#quitterTest').addEventListener('click', () => changerModeTest(false));
+$('#mTestReset').addEventListener('click', () => {
+  if (!confirm('Remettre les clients de test de départ ?')) return;
+  clients = clientsTest();
+  enregistrer();
+  $('#dlgMenu').close();
+  toast('Clients de test recréés');
+});
+if (MODE_TEST) {
+  if (!localStorage.getItem('eas-clients-test')) { clients = clientsTest(); localStorage.setItem(CLE, JSON.stringify(clients)); }
+  $('#bandeauTest').hidden = false;
+  $('#mTestTitre').textContent = 'Quitter le mode test';
+  $('#mTestTexte').textContent = 'Revenir aux vrais clients. Les clients de test restent de côté pour la prochaine fois.';
+  $('#mTestReset').hidden = false;
+  document.title = '🧪 TEST – ' + document.title;
 }
 
 /* ---------- Démarrage ---------- */

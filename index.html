@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Elite Autos Signature – Clients</title>
-<meta name="theme-color" content="#1f3a5f">
+<meta name="theme-color" content="#0c0c0c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
   :root {
-    --bleu: #1f3a5f; --bleu-clair: #e8eef6; --vert: #1e8e3e; --vert-clair: #e6f4ea;
+    --bleu: #161616; --bleu-clair: #ecebe6; --or: #c9a646; --or-clair: #f3e3a6; --or-fonce: #8a6d1c; --vert: #1e8e3e; --vert-clair: #e6f4ea;
     --orange: #c26401; --orange-clair: #fdf0e1; --rouge: #c5221f; --gris: #5f6368;
     --bord: #dadce0; --fond: #f5f7fa; --carte: #fff; --texte: #202124;
   }
@@ -18,17 +18,35 @@
   body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
          background: var(--fond); color: var(--texte); font-size: 16px; }
   button, input, select, textarea { font: inherit; }
-  header { position: sticky; top: 0; z-index: 5; background: var(--bleu); color: #fff;
-           padding: 12px 16px calc(12px) 16px; box-shadow: 0 2px 6px rgba(0,0,0,.15); }
+  header { position: sticky; top: 0; z-index: 5; color: #fff; padding: 10px 16px;
+           background: radial-gradient(120% 160% at 15% 0%, #2a2a2a 0%, #0c0c0c 55%, #050505 100%);
+           border-bottom: 1px solid var(--or-fonce); box-shadow: 0 3px 14px rgba(0,0,0,.35); }
+  .logo { display: flex; align-items: center; gap: 12px; padding: 2px 8px 2px 0; text-decoration: none; white-space: nowrap; }
+  .logo .voiture { width: 120px; height: auto; flex-shrink: 0; }
+  .marque { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .marque .elite { font-family: "Didot", "Bodoni MT", "Bodoni 72", "Playfair Display", Georgia, "Times New Roman", serif;
+                   font-size: 25px; font-weight: 400; letter-spacing: .24em; margin-right: -.24em;
+                   background: linear-gradient(180deg, #fff3c4 0%, #e2c164 45%, #a8862a 100%);
+                   -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .marque .signature { display: flex; align-items: center; gap: 9px; margin-top: 6px; font-size: 10.5px;
+                       letter-spacing: .42em; margin-right: -.42em; color: #d8cfb6; font-weight: 500; }
+  .marque .signature::before, .marque .signature::after { content: ""; width: 26px; height: 1px;
+                       background: linear-gradient(90deg, transparent, var(--or)); }
+  .marque .signature::after { background: linear-gradient(90deg, var(--or), transparent); }
+  .sep-or { width: 1px; align-self: stretch; margin: 2px 4px; background: linear-gradient(transparent, var(--or-fonce), transparent); }
   .barre { display: flex; gap: 10px; align-items: center; max-width: 1100px; margin: 0 auto; }
-  h1 { font-size: 20px; margin: 0; white-space: nowrap; }
-  #recherche { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px; border: 0; font-size: 16px; }
+  h1 { margin: 0; font-size: inherit; }
+  #recherche { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px; font-size: 16px;
+               background: #fff; color: var(--texte); border: 1px solid #fff; outline: none; }
+  #recherche::placeholder { color: #8a8a8a; }
+  #recherche:focus { border-color: var(--or); box-shadow: 0 0 0 3px rgba(201,166,70,.45); }
   .btn { border: 1px solid var(--bord); background: #fff; color: var(--texte); border-radius: 10px;
          padding: 9px 14px; cursor: pointer; white-space: nowrap; }
   .btn:hover { filter: brightness(.96); }
   .btn.primaire { background: var(--vert); border-color: var(--vert); color: #fff; font-weight: 600; }
   .btn.danger { color: var(--rouge); border-color: #f1c0bf; }
-  .btn.discret { background: transparent; border-color: rgba(255,255,255,.4); color: #fff; }
+  .btn.discret { background: transparent; border-color: var(--or-fonce); color: var(--or-clair); }
+  .btn.discret:hover { background: rgba(201,166,70,.12); filter: none; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 90px; }
   .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
   .puce { border: 1px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
@@ -46,7 +64,7 @@
   .tel { font-variant-numeric: tabular-nums; font-size: 18px; color: var(--bleu); font-weight: 600;
          text-decoration: none; }
   .appel { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px;
-           font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+           font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .appel:hover { filter: brightness(1.08); }
   .wa { background: #25d366; color: #fff; border-radius: 10px; padding: 10px 12px; text-decoration: none; font-weight: 600; }
   .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
@@ -54,6 +72,9 @@
   .b-vendeur { background: var(--bleu-clair); color: var(--bleu); }
   .b-prospect { background: #f1f3f4; color: var(--gris); }
   .b-rappel { background: var(--orange-clair); color: var(--orange); }
+  .b-test { background: #fff3c4; color: #7a5b00; }
+  .bandeau-test { background: #ffd54f; color: #3d2e00; text-align: center; font-weight: 600; padding: 6px 12px; font-size: 14px; }
+  .bandeau-test button { margin-left: 10px; border: 1px solid #3d2e00; background: transparent; border-radius: 8px; padding: 2px 10px; cursor: pointer; font-weight: 600; }
   .b-retard { background: #fce8e6; color: var(--rouge); }
   .vide { text-align: center; color: var(--gris); padding: 50px 10px; }
   .vide .btn { margin: 6px; }
@@ -79,7 +100,7 @@
   .h-ajout { display: flex; gap: 8px; margin-bottom: 8px; }
   .h-ajout input { flex: 1; padding: 8px 10px; border: 1px solid var(--bord); border-radius: 8px; }
   .menu-liste { display: flex; flex-direction: column; gap: 8px; }
-  .menu-liste .btn { text-align: left; padding: 12px 14px; }
+  .menu-liste .btn { text-align: left; padding: 12px 14px; white-space: normal; }
   .menu-liste small { display: block; color: var(--gris); }
   table.apercu { border-collapse: collapse; width: 100%; font-size: 13px; margin-top: 10px; }
   table.apercu td, table.apercu th { border: 1px solid var(--bord); padding: 4px 6px; text-align: left; }
@@ -88,9 +109,18 @@
            padding: 10px 18px; border-radius: 10px; z-index: 50; opacity: 0; transition: opacity .2s; pointer-events: none; }
   .toast.visible { opacity: 1; }
   .flottant { position: fixed; right: 20px; bottom: 20px; border-radius: 999px; padding: 14px 22px;
-              box-shadow: 0 4px 14px rgba(0,0,0,.25); font-size: 17px; }
+              box-shadow: 0 4px 14px rgba(0,0,0,.3); font-size: 17px;
+              background: #111 !important; border: 1px solid var(--or) !important; color: var(--or-clair) !important; }
   @media (max-width: 640px) {
-    h1 { display: none; }
+      .marque .elite { font-size: 18px; letter-spacing: .18em; margin-right: -.18em; }
+    .marque .signature { font-size: 8px; letter-spacing: .3em; margin-right: -.3em; }
+    .marque .signature::before, .marque .signature::after { width: 8px; }
+    .sep-or { display: none; }
+    .logo .voiture { width: 80px; }
+    .barre { flex-wrap: wrap; }
+    .logo { flex: 1; }
+    #recherche { order: 3; flex-basis: 100%; }
+    .appel, .wa { padding: 10px 10px; }
     .grille { grid-template-columns: 1fr; }
     .client { grid-template-columns: 1fr; }
     .client .actions { grid-row: auto; }
@@ -100,9 +130,14 @@
 </style>
 </head>
 <body>
+<div class="bandeau-test" id="bandeauTest" hidden>🧪 MODE TEST : clients et prix fictifs. Vos vrais clients ne sont pas touchés.<button id="quitterTest">Quitter le mode test</button></div>
 <header>
   <div class="barre">
-    <h1>🚗 Elite Autos Signature <small style="font-weight:400;opacity:.75;font-size:14px">· Clients</small></h1>
+    <h1 class="logo" title="Elite Autos Signature">
+      <img class="voiture" src="voiture.png" alt="" width="480" height="138">
+      <span class="sep-or"></span>
+      <span class="marque"><span class="elite">ELITE AUTOS</span><span class="signature">SIGNATURE</span></span>
+    </h1>
     <input id="recherche" type="search" placeholder="Rechercher un nom, un numéro, une voiture…" autocomplete="off">
     <button class="btn discret" id="btnMenu" title="Importer, exporter, sauvegarder">☰ <span id="btnMenuTexte">Fichier</span></button>
   </div>
@@ -144,7 +179,8 @@
           </select>
         </label>
         <label>À rappeler le<input name="rappel" type="date"></label>
-        <label class="large">Véhicule (recherché, acheté ou vendu)<input name="vehicule" autocomplete="off" placeholder="ex. Clio 4 diesel, budget 8 000 €"></label>
+        <label>Véhicule (recherché, acheté ou vendu)<input name="vehicule" autocomplete="off" placeholder="ex. Clio 4 diesel 2018"></label>
+        <label><span id="libellePrix">Prix / budget (€)</span><input name="prix" type="number" min="0" step="100" inputmode="numeric" placeholder="ex. 8500"></label>
         <label class="large">Notes<textarea name="notes"></textarea></label>
       </div>
       <div class="historique" id="blocHistorique">
@@ -170,6 +206,8 @@
     <button class="btn" id="mExporter">📤 Exporter vers Excel<small>Crée un fichier .csv qui s'ouvre dans Excel.</small></button>
     <button class="btn" id="mSauvegarder">💾 Faire une sauvegarde<small>Télécharge une copie complète (clients et historique). À faire régulièrement.</small></button>
     <button class="btn" id="mRestaurer">♻️ Restaurer une sauvegarde<small>Remplace la liste actuelle par celle d'un fichier de sauvegarde.</small></button>
+    <button class="btn" id="mTest">🧪 <span id="mTestTitre">Mode test</span><small id="mTestTexte">Essayer l'appli avec des clients et des prix fictifs, sans toucher aux vrais clients.</small></button>
+    <button class="btn" id="mTestReset" hidden>🔄 Recréer les clients de test<small>Efface les modifications faites en mode test et remet la liste de départ.</small></button>
     <p class="note" id="infoStockage"></p>
   </div>
 </dialog>
