@@ -47,6 +47,13 @@
   .btn.danger { color: var(--rouge); border-color: #f1c0bf; }
   .btn.discret { background: transparent; border-color: var(--or-fonce); color: var(--or-clair); }
   .btn.discret:hover { background: rgba(201,166,70,.12); filter: none; }
+  .prive { display: inline-flex; align-items: center; gap: 8px; background: transparent; border: 0; cursor: pointer;
+           color: var(--or-clair); font-size: 13px; text-align: left; white-space: nowrap; padding: 4px 6px; border-radius: 8px; }
+  .prive:hover { background: rgba(201,166,70,.12); }
+  .prive span { display: flex; flex-direction: column; line-height: 1.2; font-weight: 600; }
+  .prive small { font-weight: 400; color: #b9b2a0; font-size: 11.5px; }
+  .confidentialite p { margin: 0 0 10px; line-height: 1.5; }
+  .confidentialite ul { margin: 0 0 10px; padding-left: 20px; line-height: 1.5; }
   main { max-width: 1100px; margin: 0 auto; padding: 14px 16px 90px; }
   .filtres { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
   .puce { border: 1px solid var(--bord); background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
@@ -118,6 +125,8 @@
     .sep-or { display: none; }
     .logo .voiture { width: 80px; }
     .barre { flex-wrap: wrap; }
+    .prive span { display: none; }
+    .prive { font-size: 20px; }
     .logo { flex: 1; }
     #recherche { order: 3; flex-basis: 100%; }
     .appel, .wa { padding: 10px 10px; }
@@ -139,6 +148,7 @@
       <span class="marque"><span class="elite">ELITE AUTOS</span><span class="signature">SIGNATURE</span></span>
     </h1>
     <input id="recherche" type="search" placeholder="Rechercher un nom, un numéro, une voiture…" autocomplete="off">
+    <button class="prive" id="btnPrive" title="Où sont enregistrées les données ?">🔒 <span>Données privées<small>enregistrées sur cet appareil</small></span></button>
     <button class="btn discret" id="btnMenu" title="Importer, exporter, sauvegarder">☰ <span id="btnMenuTexte">Fichier</span></button>
   </div>
 </header>
@@ -210,6 +220,22 @@
     <button class="btn" id="mTestReset" hidden>🔄 Recréer les clients de test<small>Efface les modifications faites en mode test et remet la liste de départ.</small></button>
     <p class="note" id="infoStockage"></p>
   </div>
+</dialog>
+
+<!-- Confidentialité -->
+<dialog id="dlgPrive">
+  <div class="d-tete"><h2>🔒 Vos données restent chez vous</h2><button class="btn" data-fermer>✕</button></div>
+  <div class="d-corps confidentialite">
+    <p>Les fiches clients (noms, numéros, notes, prix, historique) sont enregistrées <b>uniquement sur cet appareil</b>, dans le navigateur.</p>
+    <ul>
+      <li>Elles ne sont <b>envoyées sur aucun serveur</b> et ne transitent pas par Internet.</li>
+      <li>Personne d'autre n'y a accès, pas même le créateur de l'appli.</li>
+      <li>L'appli fonctionne aussi <b>sans connexion</b>.</li>
+    </ul>
+    <p class="note">Deux actions transmettent un numéro, et seulement quand vous cliquez : <b>📞 Appeler</b> le passe à votre téléphone, et <b>WhatsApp</b> l'ouvre dans WhatsApp.</p>
+    <p class="note">Comme tout reste sur cet appareil, pensez à faire une <b>sauvegarde</b> régulière (menu Fichier).</p>
+  </div>
+  <div class="d-pied"><span class="espace"></span><button class="btn primaire" data-fermer>J'ai compris</button></div>
 </dialog>
 
 <!-- Import -->

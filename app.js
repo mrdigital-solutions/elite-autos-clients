@@ -249,6 +249,7 @@ $('#filtres').addEventListener('click', (e) => {
 });
 $('#alerteRappels').addEventListener('click', () => $('[data-filtre="rappel"]').click());
 $('#btnAjouter').addEventListener('click', () => ouvrirFiche(null));
+$('#btnPrive').addEventListener('click', () => $('#dlgPrive').showModal());
 $$('[data-fermer]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()));
 
 /* ---------- Menu Fichier ---------- */
