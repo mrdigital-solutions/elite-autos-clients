@@ -70,10 +70,13 @@
   .client .actions { display: flex; gap: 6px; grid-row: span 2; }
   .tel { font-variant-numeric: tabular-nums; font-size: 18px; color: var(--bleu); font-weight: 600;
          text-decoration: none; }
-  .appel { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 10px 16px;
+  .appel { background: var(--vert); color: #fff; border: 0; border-radius: 10px; padding: 7px 14px;
            font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .appel:hover { filter: brightness(1.08); }
-  .wa { background: #25d366; color: #fff; border-radius: 10px; padding: 10px 12px; text-decoration: none; font-weight: 600; }
+  .wa { background: #25d366; color: #fff; border-radius: 10px; padding: 7px 12px; text-decoration: none; font-weight: 600;
+        display: inline-flex; align-items: center; white-space: nowrap; }
+  .b-txt { display: flex; flex-direction: column; line-height: 1.15; }
+  .b-txt small { font-size: 11px; font-weight: 500; opacity: .9; }
   .badge { display: inline-block; border-radius: 6px; padding: 1px 8px; font-size: 13px; font-weight: 600; }
   .b-acheteur { background: var(--vert-clair); color: var(--vert); }
   .b-vendeur { background: var(--bleu-clair); color: var(--bleu); }
@@ -129,7 +132,7 @@
     .prive { font-size: 20px; }
     .logo { flex: 1; }
     #recherche { order: 3; flex-basis: 100%; }
-    .appel, .wa { padding: 10px 10px; }
+    .appel, .wa { padding: 7px 10px; }
     .grille { grid-template-columns: 1fr; }
     .client { grid-template-columns: 1fr; }
     .client .actions { grid-row: auto; }
@@ -232,7 +235,7 @@
       <li>Personne d'autre n'y a accès, pas même le créateur de l'appli.</li>
       <li>L'appli fonctionne aussi <b>sans connexion</b>.</li>
     </ul>
-    <p class="note">Deux actions transmettent un numéro, et seulement quand vous cliquez : <b>📞 Appeler</b> le passe à votre téléphone, et <b>WhatsApp</b> l'ouvre dans WhatsApp.</p>
+    <p class="note">Deux actions transmettent un numéro, et seulement quand vous cliquez : <b>📞 Appeler</b> le passe à votre téléphone, et <b>WhatsApp</b> l'ouvre dans WhatsApp pour appeler ou écrire.</p>
     <p class="note">Comme tout reste sur cet appareil, pensez à faire une <b>sauvegarde</b> régulière (menu Fichier).</p>
   </div>
   <div class="d-pied"><span class="espace"></span><button class="btn primaire" data-fermer>J'ai compris</button></div>
