@@ -132,6 +132,17 @@ function rendre() {
       const retard = c.rappel < aujourdhui();
       const auj = c.rappel === aujourdhui();
       badges.push(`<span class="badge ${retard ? 'b-retard' : 'b-rappel'}">🔔 ${auj ? "Aujourd'hui" : (retard ? 'En retard · ' : '') + dateFr(c.rappel)}</span>`);
+      if (estARappeler(c)) {
+        badges.push(`<span class="rappel-actions">
+          <button class="mini fait" data-action="rappel-fait" title="Le rappel est fait : il sort de la liste">✓ Fait</button>
+          <button class="mini" data-action="reporter-menu" title="Décaler le rappel">Reporter ▾</button>
+          <span class="reports">
+            <button class="mini" data-action="reporter" data-jours="1">Demain</button>
+            <button class="mini" data-action="reporter" data-jours="3">Dans 3 jours</button>
+            <button class="mini" data-action="reporter" data-jours="7">Dans 1 semaine</button>
+          </span>
+        </span>`);
+      }
     }
     const infos = [
       c.vehicule ? `🚗 ${esc(c.vehicule)}` : '',
@@ -236,6 +247,23 @@ $('#liste').addEventListener('click', (e) => {
     (c.historique ||= []).push({ date: c.dernierContact, texte: '📞 Appel passé' });
     localStorage.setItem(CLE, JSON.stringify(clients));
     setTimeout(rendre, 300);
+  }
+  if (action === 'rappel-fait') {
+    const c = clients.find((x) => x.id === id);
+    c.rappel = '';
+    (c.historique ||= []).push({ date: new Date().toISOString(), texte: '✓ Rappel fait' });
+    enregistrer();
+    toast(`Rappel fait : ${c.nom} ${c.prenom || ''}`);
+  }
+  if (action === 'reporter-menu') cible.closest('.rappel-actions').classList.toggle('ouvert');
+  if (action === 'reporter') {
+    const c = clients.find((x) => x.id === id);
+    const d = new Date();
+    d.setDate(d.getDate() + Number(cible.dataset.jours));
+    c.rappel = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    (c.historique ||= []).push({ date: new Date().toISOString(), texte: `Rappel reporté au ${dateFr(c.rappel)}` });
+    enregistrer();
+    toast(`${c.nom} ${c.prenom || ''} : rappel reporté au ${dateFr(c.rappel)}`);
   }
 });
 
