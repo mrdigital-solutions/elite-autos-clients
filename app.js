@@ -1,4 +1,5 @@
 'use strict';
+const ic = (nom) => `<svg class="ic" aria-hidden="true"><use href="#i-${nom}"/></svg>`;
 /* Elite Autos Signature – fichier clients.
    Les données restent sur l'appareil (localStorage). Rien n'est envoyé sur Internet. */
 
@@ -109,13 +110,13 @@ function rendre() {
   const nbRappel = clients.filter(estARappeler).length;
   const alerte = $('#alerteRappels');
   alerte.hidden = nbRappel === 0 || filtre === 'rappel';
-  alerte.textContent = `🔔 ${nbRappel} client${nbRappel > 1 ? 's' : ''} à rappeler aujourd'hui — cliquez pour voir la liste`;
+  alerte.innerHTML = `${ic('bell')} ${nbRappel} client${nbRappel > 1 ? 's' : ''} à rappeler aujourd'hui — cliquez pour voir la liste`;
 
   const zone = $('#liste');
   if (clients.length === 0) {
     zone.innerHTML = `<div class="vide"><p><b>Aucun client pour l'instant.</b></p>
       <p>Importez votre fichier Excel ou ajoutez un premier client.</p>
-      <button class="btn primaire" data-action="importer">📥 Importer mon fichier Excel</button>
+      <button class="btn primaire" data-action="importer">${ic('import')} Importer mon fichier Excel</button>
       <button class="btn" data-action="ajouter">＋ Ajouter un client</button></div>`;
     return;
   }
@@ -131,27 +132,27 @@ function rendre() {
     if (c.rappel) {
       const retard = c.rappel < aujourdhui();
       const auj = c.rappel === aujourdhui();
-      badges.push(`<span class="badge ${retard ? 'b-retard' : 'b-rappel'}">🔔 ${auj ? "Aujourd'hui" : (retard ? 'En retard · ' : '') + dateFr(c.rappel)}</span>`);
+      badges.push(`<span class="badge ${retard ? 'b-retard' : 'b-rappel'}">${ic('bell')} ${auj ? "Aujourd'hui" : (retard ? 'En retard · ' : '') + dateFr(c.rappel)}</span>`);
       if (estARappeler(c)) {
         badges.push(`<span class="rappel-actions">
-          <button class="mini fait" data-action="rappel-fait" title="Le rappel est fait : il sort de la liste">✓ Fait</button>
-          <button class="mini" data-action="reporter" title="Choisir une nouvelle date de rappel">📅 Reporter</button>
+          <button class="mini fait" data-action="rappel-fait" title="Le rappel est fait : il sort de la liste">${ic('check')} Fait</button>
+          <button class="mini" data-action="reporter" title="Choisir une nouvelle date de rappel">${ic('calendar-clock')} Reporter</button>
         </span>`);
       }
     }
     const infos = [
-      c.vehicule ? `🚗 ${esc(c.vehicule)}` : '',
-      c.prix ? `💶 ${libellePrix(c.type)} : <b>${prixFr(c.prix)}</b>` : '',
-      c.ville ? `📍 ${esc(c.ville)}` : '',
+      c.vehicule ? `${ic('car')} ${esc(c.vehicule)}` : '',
+      c.prix ? `${ic('euro')} ${libellePrix(c.type)} : <b>${prixFr(c.prix)}</b>` : '',
+      c.ville ? `${ic('map-pin')} ${esc(c.ville)}` : '',
       c.dernierContact ? `Dernier appel : ${dateFr(c.dernierContact)}` : '',
     ].filter(Boolean).map((x) => `<span>${x}</span>`).join('');
     const wa = intl.startsWith('+') ? `<a class="wa" href="https://wa.me/${intl.slice(1)}" target="_blank" rel="noopener" title="Appeler ou écrire sur WhatsApp"><span class="b-txt"><small>Appel ou message</small>WhatsApp</span></a>` : '';
     return `<div class="client" data-id="${c.id}">
       <div><span class="nom" data-action="ouvrir">${esc((c.nom || '').toUpperCase())} ${esc(c.prenom || '')}</span> ${badges.join(' ')}</div>
       <div class="actions">
-        ${intl ? `<a class="appel" href="tel:${esc(intl)}" data-action="appel" title="Appel normal depuis votre téléphone">📞 <span class="b-txt"><small>Appel normal</small>${esc(telLisible(c.tel))}</span></a>` : ''}
+        ${intl ? `<a class="appel" href="tel:${esc(intl)}" data-action="appel" title="Appel normal depuis votre téléphone">${ic('phone')} <span class="b-txt"><small>Appel normal</small>${esc(telLisible(c.tel))}</span></a>` : ''}
         ${wa}
-        <button class="btn" data-action="ouvrir" title="Ouvrir la fiche">✏️</button>
+        <button class="btn" data-action="ouvrir" title="Ouvrir la fiche">${ic('pencil')}</button>
       </div>
       <div class="infos">${infos}</div>
     </div>`;
